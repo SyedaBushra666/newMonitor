@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:monitor/Providers/screenshot_provider.dart';
 import 'package:monitor/Providers/window_usage_provider.dart';
 import 'package:monitor/activity_monitor.dart';
-import 'package:monitor/services/tracking_services.dart';
+import 'package:monitor/services/tracking_services.dart';// 👈 create this for insertAppUsageRecord()
 
 enum TrackingStatus { idle, running }
 
@@ -11,6 +11,7 @@ class TrackingProvider extends ChangeNotifier {
   final TrackingService _service = TrackingService();
   final screenshotProvider = ScreenshotProvider();
   final windowUsageProvider = WindowUsageProvider();
+   // 👈 wrapper for insertAppUsageRecord
 
   String? currentSessionId;
   String? currentSlotId;
@@ -31,11 +32,11 @@ class TrackingProvider extends ChangeNotifier {
     if (status == TrackingStatus.running) return;
 
     status = TrackingStatus.running;
+    debugPrint("🟢 Session started");
 
-   print("func called");
+    // start monitoring active windows
     windowUsageProvider.startTrackingActiveApp();
-    // start monitioring app use
-   
+
     // new session created for user
     currentSessionId = await _service.startSession(userId);
 
@@ -47,7 +48,6 @@ class TrackingProvider extends ChangeNotifier {
     screenshotProvider.captureAndUploadScreenshot(currentSlotId!);
 
     _timer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
-
     notifyListeners();
   }
 
@@ -55,27 +55,34 @@ class TrackingProvider extends ChangeNotifier {
     if (status == TrackingStatus.idle) return;
 
     _timer?.cancel();
-
     windowUsageProvider.stopTracking();
 
-    // 
+    // upload remaining app usage before stopping
+    if (currentSlotId != null) {
+      final usageList = windowUsageProvider.clearAndGetUsage();
+      if (usageList.isNotEmpty) {
+        await _service.insertAppUsageRecord(
+          slotId: currentSlotId!,
+          usageList: usageList,
+        );
+      }
+    }
+
+    // close current slot
     if (currentSlotId != null && slotStartTime != null) {
       final now = DateTime.now().toUtc();
       final workedMinutes =
           now.difference(slotStartTime!).inMinutes.clamp(0, 10);
 
-      // ✅ fetch real activity percent from ActivityMonitor
       final stats = ActivityMonitor.getActivitySlot();
-      print(stats.keyboardPercent);
-      print(stats.mousePercent);
       await _service.updateSlotEndTime(
         currentSlotId!,
         workedMinutes,
-        stats.overallPercent, // send overall %
-        // ⚡ later you can extend API to also accept stats.keyboardPercent & stats.mousePercent
+        stats.overallPercent,
       );
     }
 
+    // close session
     if (currentSessionId != null) {
       await _service.stopSession(currentSessionId!);
     }
@@ -94,20 +101,28 @@ class TrackingProvider extends ChangeNotifier {
 
     elapsed += const Duration(seconds: 1);
 
-    // every 5 min (300s)
+    // every 5 minutes
     if (elapsed.inSeconds % 300 == 0 && currentSessionId != null) {
       if (currentSlotId != null && slotStartTime != null) {
         final now = DateTime.now().toUtc();
         final workedMinutes =
             now.difference(slotStartTime!).inMinutes.clamp(0, 10);
 
-        // ✅ fetch real activity percent from ActivityMonitor
         final stats = ActivityMonitor.getActivitySlot();
         await _service.updateSlotEndTime(
           currentSlotId!,
           workedMinutes,
           stats.overallPercent,
         );
+
+        // ✅ upload usage for this slot
+        final usageList = windowUsageProvider.clearAndGetUsage();
+        if (usageList.isNotEmpty) {
+          await _service.insertAppUsageRecord(
+            slotId: currentSlotId!,
+            usageList: usageList,
+          );
+        }
       }
 
       // take screenshot

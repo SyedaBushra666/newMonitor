@@ -16,10 +16,10 @@ void main() async {
   final supabase = Supabase.instance.client;
   try {
     final response = await supabase.from('test_table').select();
-    print('✅ Connected to Supabase!');
-    print('Data: $response');
+    debugPrint('✅ Connected to Supabase!');
+    debugPrint('Data: $response');
   } catch (e) {
-    print('❌ Connection failed: $e');
+    debugPrint('❌ Connection failed: $e');
   }
   runApp(const MyApp());
 }

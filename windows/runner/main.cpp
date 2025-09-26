@@ -30,7 +30,8 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   int screenHeight = desktop.bottom;
 
   int targetWidth = static_cast<int>(screenWidth * 0.25); // 30% width
-  int targetHeight = screenHeight -300; // Full height
+  int targetHeight = static_cast<int>(screenHeight * 0.9);
+
 
   Win32Window::Point origin(0, 0); // Top-left
   Win32Window::Size size(targetWidth, targetHeight);

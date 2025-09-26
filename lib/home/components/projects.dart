@@ -22,30 +22,7 @@ class ProjectSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        /// Select Project
-        DropdownButtonFormField<String>(
-          decoration: InputDecoration(
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 10,
-              vertical: 8, // reduced height
-            ),
-          ),
-          style: const TextStyle(fontSize: 14), // smaller text
-          hint: const Text("Select a project", style: TextStyle(fontSize: 14)),
-          value: selectedProject,
-          items: allProjects.map((String value) {
-            return DropdownMenuItem<String>(
-              value: value,
-              child: Text(value, style: const TextStyle(fontSize: 14)),
-            );
-          }).toList(),
-          onChanged: (value) {
-            // later handle with provider
-          },
-        ),
-
-        const SizedBox(height: 16),
+      
 
         /// Recently Worked On
         const Text(

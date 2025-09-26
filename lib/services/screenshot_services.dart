@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'package:monitor/models/app_usage_record.dart';
 import 'package:monitor/services/supabase_services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
@@ -42,4 +43,8 @@ class ScreenshotService {
       throw Exception('Insert failed: $e');
     }
   }
+
 }
+
+
+
